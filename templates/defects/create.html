@@ -1,0 +1,97 @@
+{% extends "base.html" %}
+
+{% block title %}Создание дефекта - СистемаКонтроля{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header">
+                <h4 class="card-title mb-0">
+                    <i class="fas fa-plus"></i> Создание дефекта
+                </h4>
+            </div>
+            <div class="card-body">
+                <form method="POST">
+                    <div class="mb-3">
+                        <label for="title" class="form-label">Заголовок *</label>
+                        <input type="text" class="form-control" id="title" name="title" 
+                               required maxlength="200" placeholder="Краткое описание проблемы">
+                        <div class="form-text">Обязательное поле, максимум 200 символов</div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="description" class="form-label">Подробное описание *</label>
+                        <textarea class="form-control" id="description" name="description" 
+                                  rows="6" required placeholder="Подробное описание дефекта, шаги воспроизведения, ожидаемый результат..."></textarea>
+                        <div class="form-text">Обязательное поле, опишите проблему максимально подробно</div>
+                    </div>
+                    
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="project_id" class="form-label">Проект *</label>
+                                <select class="form-select" id="project_id" name="project_id" required>
+                                    <option value="">Выберите проект</option>
+                                    {% for project in projects %}
+                                    <option value="{{ project.id }}">{{ project.name }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="priority" class="form-label">Приоритет *</label>
+                                <select class="form-select" id="priority" name="priority" required>
+                                    {% for priority_key, priority_name in config.PRIORITIES.items() %}
+                                    <option value="{{ priority_key }}" {% if priority_key == 'medium' %}selected{% endif %}>
+                                        {{ priority_name }}
+                                    </option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="assigned_to" class="form-label">Исполнитель</label>
+                                <select class="form-select" id="assigned_to" name="assigned_to">
+                                    <option value="">Не назначен</option>
+                                    {% for engineer in engineers %}
+                                    <option value="{{ engineer.id }}">{{ engineer.get_full_name() }}</option>
+                                    {% endfor %}
+                                </select>
+                                <div class="form-text">Оставьте пустым, если исполнитель неизвестен</div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="due_date" class="form-label">Срок выполнения</label>
+                                <input type="date" class="form-control" id="due_date" name="due_date">
+                                <div class="form-text">Установите крайний срок устранения</div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="alert alert-info">
+                        <i class="fas fa-info-circle"></i>
+                        <strong>Информация:</strong> После создания дефект получит статус "Новая". 
+                        Менеджер сможет назначить исполнителя и изменить статус.
+                    </div>
+                    
+                    <div class="d-flex gap-2">
+                        <button type="submit" class="btn btn-primary">
+                            <i class="fas fa-save"></i> Создать дефект
+                        </button>
+                        <a href="{{ url_for('defects.list_defects') }}" class="btn btn-secondary">
+                            <i class="fas fa-times"></i> Отмена
+                        </a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

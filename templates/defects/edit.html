@@ -1,0 +1,96 @@
+{% extends "base.html" %}
+
+{% block title %}Редактирование дефекта - СистемаКонтроля{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header">
+                <h4 class="card-title mb-0">
+                    <i class="fas fa-edit"></i> Редактирование дефекта #{{ defect.id }}
+                </h4>
+            </div>
+            <div class="card-body">
+                <form method="POST">
+                    <div class="mb-3">
+                        <label for="title" class="form-label">Заголовок *</label>
+                        <input type="text" class="form-control" id="title" name="title" 
+                               value="{{ defect.title }}" required maxlength="200">
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="description" class="form-label">Подробное описание *</label>
+                        <textarea class="form-control" id="description" name="description" 
+                                  rows="6" required>{{ defect.description }}</textarea>
+                    </div>
+                    
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="project_id" class="form-label">Проект *</label>
+                                <select class="form-select" id="project_id" name="project_id" required>
+                                    {% for project in projects %}
+                                    <option value="{{ project.id }}" {% if project.id == defect.project_id %}selected{% endif %}>
+                                        {{ project.name }}
+                                    </option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="priority" class="form-label">Приоритет *</label>
+                                <select class="form-select" id="priority" name="priority" required>
+                                    {% for priority_key, priority_name in config.PRIORITIES.items() %}
+                                    <option value="{{ priority_key }}" {% if priority_key == defect.priority %}selected{% endif %}>
+                                        {{ priority_name }}
+                                    </option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="assigned_to" class="form-label">Исполнитель</label>
+                                <select class="form-select" id="assigned_to" name="assigned_to">
+                                    <option value="">Не назначен</option>
+                                    {% for engineer in engineers %}
+                                    <option value="{{ engineer.id }}" {% if engineer.id == defect.assigned_to %}selected{% endif %}>
+                                        {{ engineer.get_full_name() }}
+                                    </option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="due_date" class="form-label">Срок выполнения</label>
+                                <input type="date" class="form-control" id="due_date" name="due_date" 
+                                       value="{{ defect.due_date.strftime('%Y-%m-%d') if defect.due_date else '' }}">
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="alert alert-warning">
+                        <i class="fas fa-exclamation-triangle"></i>
+                        <strong>Внимание:</strong> Изменения будут записаны в историю дефекта.
+                    </div>
+                    
+                    <div class="d-flex gap-2">
+                        <button type="submit" class="btn btn-primary">
+                            <i class="fas fa-save"></i> Сохранить изменения
+                        </button>
+                        <a href="{{ url_for('defects.defect_detail', defect_id=defect.id) }}" class="btn btn-secondary">
+                            <i class="fas fa-times"></i> Отмена
+                        </a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

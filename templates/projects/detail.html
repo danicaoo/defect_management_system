@@ -1,0 +1,241 @@
+{% extends "base.html" %}
+
+{% block title %}Проект {{ project.name }} - СистемаКонтроля{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h1>
+        <i class="fas fa-building"></i> {{ project.name }}
+    </h1>
+    <div class="btn-group">
+        <a href="{{ url_for('projects.list_projects') }}" class="btn btn-secondary">
+            <i class="fas fa-arrow-left"></i> Назад
+        </a>
+        {% if current_user.role == 'manager' %}
+        <a href="{{ url_for('projects.edit_project', project_id=project.id) }}" class="btn btn-primary">
+            <i class="fas fa-edit"></i> Редактировать
+        </a>
+        {% endif %}
+    </div>
+</div>
+
+<div class="row">
+    <!-- Информация о проекте -->
+    <div class="col-md-8">
+        <div class="card mb-4">
+            <div class="card-header">
+                <h5 class="card-title mb-0">
+                    <i class="fas fa-info-circle"></i> Информация о проекте
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6">
+                        <table class="table table-borderless">
+                            <tr>
+                                <th width="40%">Название:</th>
+                                <td>{{ project.name }}</td>
+                            </tr>
+                            <tr>
+                                <th>Статус:</th>
+                                <td>
+                                    <span class="badge bg-{% if project.status == 'active' %}success{% elif project.status == 'completed' %}info{% else %}secondary{% endif %}">
+                                        {{ project.status }}
+                                    </span>
+                                </td>
+                            </tr>
+                            <tr>
+                                <th>Дата создания:</th>
+                                <td>{{ project.created_at.strftime('%d.%m.%Y %H:%M') }}</td>
+                            </tr>
+                        </table>
+                    </div>
+                    <div class="col-md-6">
+                        <table class="table table-borderless">
+                            <tr>
+                                <th width="40%">Дата начала:</th>
+                                <td>
+                                    {% if project.start_date %}
+                                        {{ project.start_date.strftime('%d.%m.%Y') }}
+                                    {% else %}
+                                        <span class="text-muted">—</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            <tr>
+                                <th>Дата окончания:</th>
+                                <td>
+                                    {% if project.end_date %}
+                                        {{ project.end_date.strftime('%d.%m.%Y') }}
+                                    {% else %}
+                                        <span class="text-muted">—</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            <tr>
+                                <th>Обновлен:</th>
+                                <td>{{ project.updated_at.strftime('%d.%m.%Y %H:%M') }}</td>
+                            </tr>
+                        </table>
+                    </div>
+                </div>
+                
+                {% if project.description %}
+                <div class="mt-3">
+                    <h6>Описание:</h6>
+                    <p class="mb-0">{{ project.description }}</p>
+                </div>
+                {% endif %}
+                
+                {% if project.address %}
+                <div class="mt-3">
+                    <h6>Адрес:</h6>
+                    <p class="mb-0">{{ project.address }}</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Дефекты проекта -->
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h5 class="card-title mb-0">
+                    <i class="fas fa-bug"></i> Дефекты проекта
+                </h5>
+                <a href="{{ url_for('defects.create_defect') }}?project_id={{ project.id }}" 
+                   class="btn btn-sm btn-primary">
+                    <i class="fas fa-plus"></i> Добавить дефект
+                </a>
+            </div>
+            <div class="card-body">
+                {% if defects %}
+                <div class="table-responsive">
+                    <table class="table table-sm">
+                        <thead>
+                            <tr>
+                                <th>Заголовок</th>
+                                <th>Статус</th>
+                                <th>Приоритет</th>
+                                <th>Создан</th>
+                                <th>Действия</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for defect in defects %}
+                            <tr>
+                                <td>
+                                    <a href="{{ url_for('defects.defect_detail', defect_id=defect.id) }}">
+                                        {{ defect.title }}
+                                    </a>
+                                </td>
+                                <td>
+                                    <span class="badge bg-{{ get_status_color(defect.status) }}">
+                                        {{ config.DEFECT_STATUSES[defect.status] }}
+                                    </span>
+                                </td>
+                                <td>
+                                    <span class="badge bg-{{ get_priority_color(defect.priority) }}">
+                                        {{ config.PRIORITIES[defect.priority] }}
+                                    </span>
+                                </td>
+                                <td>{{ defect.created_at.strftime('%d.%m.%Y') }}</td>
+                                <td>
+                                    <a href="{{ url_for('defects.defect_detail', defect_id=defect.id) }}" 
+                                       class="btn btn-sm btn-outline-primary">
+                                        <i class="fas fa-eye"></i>
+                                    </a>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="text-center py-4">
+                    <i class="fas fa-bug fa-2x text-muted mb-2"></i>
+                    <p class="text-muted mb-0">В этом проекте пока нет дефектов</p>
+                    <a href="{{ url_for('defects.create_defect') }}?project_id={{ project.id }}" 
+                       class="btn btn-primary btn-sm mt-2">
+                        <i class="fas fa-plus"></i> Создать первый дефект
+                    </a>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Статистика -->
+    <div class="col-md-4">
+        <div class="card mb-4">
+            <div class="card-header">
+                <h5 class="card-title mb-0">
+                    <i class="fas fa-chart-bar"></i> Статистика
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="mb-3">
+                    <strong>Всего дефектов:</strong>
+                    <span class="badge bg-primary float-end">{{ defects|length }}</span>
+                </div>
+                
+                {% set status_counts = {} %}
+                {% for defect in defects %}
+                    {% set _ = status_counts.update({defect.status: status_counts.get(defect.status, 0) + 1}) %}
+                {% endfor %}
+                
+                {% for status in config.DEFECT_STATUSES %}
+                <div class="mb-2">
+                    <small>{{ config.DEFECT_STATUSES[status] }}:</small>
+                    <span class="badge bg-{{ get_status_color(status) }} float-end">
+                        {{ status_counts.get(status, 0) }}
+                    </span>
+                </div>
+                {% endfor %}
+                
+                <hr>
+                
+                {% set priority_counts = {} %}
+                {% for defect in defects %}
+                    {% set _ = priority_counts.update({defect.priority: priority_counts.get(defect.priority, 0) + 1}) %}
+                {% endfor %}
+                
+                {% for priority in config.PRIORITIES %}
+                <div class="mb-2">
+                    <small>{{ config.PRIORITIES[priority] }}:</small>
+                    <span class="badge bg-{{ get_priority_color(priority) }} float-end">
+                        {{ priority_counts.get(priority, 0) }}
+                    </span>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+
+        <!-- Быстрые действия -->
+        <div class="card">
+            <div class="card-header">
+                <h5 class="card-title mb-0">
+                    <i class="fas fa-bolt"></i> Быстрые действия
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="d-grid gap-2">
+                    <a href="{{ url_for('defects.create_defect') }}?project_id={{ project.id }}" 
+                       class="btn btn-outline-primary btn-sm">
+                        <i class="fas fa-plus"></i> Добавить дефект
+                    </a>
+                    <a href="{{ url_for('defects.list_defects') }}?project_id={{ project.id }}" 
+                       class="btn btn-outline-secondary btn-sm">
+                        <i class="fas fa-list"></i> Все дефекты проекта
+                    </a>
+                    {% if current_user.role == 'manager' %}
+                    <a href="{{ url_for('projects.edit_project', project_id=project.id) }}" 
+                       class="btn btn-outline-info btn-sm">
+                        <i class="fas fa-edit"></i> Редактировать проект
+                    </a>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

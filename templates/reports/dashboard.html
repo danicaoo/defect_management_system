@@ -1,0 +1,379 @@
+{% extends "base.html" %}
+
+{% block title %}Отчеты - СистемаКонтроля{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h1><i class="fas fa-chart-bar"></i> Отчеты и аналитика</h1>
+    <div class="btn-group">
+        <button type="button" class="btn btn-outline-primary dropdown-toggle" data-bs-toggle="dropdown">
+            <i class="fas fa-download"></i> Экспорт отчетов
+        </button>
+        <ul class="dropdown-menu">
+            <li><a class="dropdown-item" href="#" data-bs-toggle="modal" data-bs-target="#exportModal">
+                <i class="fas fa-file-excel"></i> Настроить экспорт
+            </a></li>
+            <li><hr class="dropdown-divider"></li>
+            <li><a class="dropdown-item" href="/reports/export?format=excel">
+                <i class="fas fa-file-excel"></i> Экспорт в Excel (все данные)
+            </a></li>
+            <li><a class="dropdown-item" href="/reports/export?format=csv">
+                <i class="fas fa-file-csv"></i> Экспорт в CSV (все данные)
+            </a></li>
+        </ul>
+    </div>
+</div>
+
+<!-- Статистика -->
+<div class="row mb-4">
+    <div class="col-md-3">
+        <div class="card text-white bg-primary">
+            <div class="card-body">
+                <div class="d-flex justify-content-between">
+                    <div>
+                        <h4>{{ total_defects }}</h4>
+                        <p class="card-text">Всего дефектов</p>
+                    </div>
+                    <div class="align-self-center">
+                        <i class="fas fa-bug fa-2x"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-3">
+        <div class="card text-white bg-success">
+            <div class="card-body">
+                <div class="d-flex justify-content-between">
+                    <div>
+                        <h4>{{ total_projects }}</h4>
+                        <p class="card-text">Активных проектов</p>
+                    </div>
+                    <div class="align-self-center">
+                        <i class="fas fa-building fa-2x"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-3">
+        <div class="card text-white bg-warning">
+            <div class="card-body">
+                <div class="d-flex justify-content-between">
+                    <div>
+                        <h4>{{ recent_defects }}</h4>
+                        <p class="card-text">Новых (30 дней)</p>
+                    </div>
+                    <div class="align-self-center">
+                        <i class="fas fa-plus-circle fa-2x"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-3">
+        <div class="card text-white bg-info">
+            <div class="card-body">
+                <div class="d-flex justify-content-between">
+                    <div>
+                        <h4>{{ defects_by_status.closed or 0 }}</h4>
+                        <p class="card-text">Закрытых дефектов</p>
+                    </div>
+                    <div class="align-self-center">
+                        <i class="fas fa-check-circle fa-2x"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <!-- Статистика по статусам -->
+    <div class="col-md-6">
+        <div class="card mb-4">
+            <div class="card-header">
+                <h5 class="card-title mb-0">
+                    <i class="fas fa-chart-pie"></i> Распределение по статусам
+                </h5>
+            </div>
+            <div class="card-body">
+                <canvas id="statusChart" width="400" height="300"></canvas>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Статистика по приоритетам -->
+    <div class="col-md-6">
+        <div class="card mb-4">
+            <div class="card-header">
+                <h5 class="card-title mb-0">
+                    <i class="fas fa-chart-bar"></i> Распределение по приоритетам
+                </h5>
+            </div>
+            <div class="card-body">
+                <canvas id="priorityChart" width="400" height="300"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <!-- Дефекты по проектам -->
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="card-title mb-0">
+                    <i class="fas fa-building"></i> Дефекты по проектам
+                </h5>
+            </div>
+            <div class="card-body">
+                <canvas id="projectsChart" width="400" height="200"></canvas>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Быстрая статистика -->
+    <div class="col-md-4">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="card-title mb-0">
+                    <i class="fas fa-tachometer-alt"></i> Быстрая статистика
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="list-group list-group-flush">
+                    <div class="list-group-item d-flex justify-content-between align-items-center">
+                        Открытые дефекты
+                        <span class="badge bg-primary rounded-pill">
+                            {{ (defects_by_status.new or 0) + (defects_by_status.in_progress or 0) + (defects_by_status.on_review or 0) }}
+                        </span>
+                    </div>
+                    <div class="list-group-item d-flex justify-content-between align-items-center">
+                        Высокий приоритет
+                        <span class="badge bg-danger rounded-pill">{{ defects_by_priority.high or 0 }}</span>
+                    </div>
+                    <div class="list-group-item d-flex justify-content-between align-items-center">
+                        Критический приоритет
+                        <span class="badge bg-danger rounded-pill">{{ defects_by_priority.critical or 0 }}</span>
+                    </div>
+                    <div class="list-group-item d-flex justify-content-between align-items-center">
+                        Просроченные
+                        <span class="badge bg-warning rounded-pill">0</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Модальное окно экспорта -->
+<div class="modal fade" id="exportModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Экспорт отчетов</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="exportForm">
+                    <div class="mb-3">
+                        <label for="export_project" class="form-label">Проект</label>
+                        <select class="form-select" id="export_project" name="project_id">
+                            <option value="all">Все проекты</option>
+                            <!-- Projects will be loaded dynamically -->
+                        </select>
+                    </div>
+                    
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="export_status" class="form-label">Статус</label>
+                                <select class="form-select" id="export_status" name="status">
+                                    <option value="all">Все статусы</option>
+                                    {% for status_key, status_name in config.DEFECT_STATUSES.items() %}
+                                    <option value="{{ status_key }}">{{ status_name }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="export_priority" class="form-label">Приоритет</label>
+                                <select class="form-select" id="export_priority" name="priority">
+                                    <option value="all">Все приоритеты</option>
+                                    {% for priority_key, priority_name in config.PRIORITIES.items() %}
+                                    <option value="{{ priority_key }}">{{ priority_name }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="export_start_date" class="form-label">Дата с</label>
+                                <input type="date" class="form-control" id="export_start_date" name="start_date">
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="export_end_date" class="form-label">Дата по</label>
+                                <input type="date" class="form-control" id="export_end_date" name="end_date">
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label class="form-label">Формат</label>
+                        <div>
+                            <div class="form-check form-check-inline">
+                                <input class="form-check-input" type="radio" name="format" id="format_excel" value="excel" checked>
+                                <label class="form-check-label" for="format_excel">Excel</label>
+                            </div>
+                            <div class="form-check form-check-inline">
+                                <input class="form-check-input" type="radio" name="format" id="format_csv" value="csv">
+                                <label class="form-check-label" for="format_csv">CSV</label>
+                            </div>
+                        </div>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Отмена</button>
+                <button type="button" class="btn btn-primary" onclick="generateExport()">
+                    <i class="fas fa-download"></i> Скачать отчет
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Данные для графиков
+    const statusData = {
+        labels: [
+            {% for status_key, status_name in config.DEFECT_STATUSES.items() %}
+                '{{ status_name }}'{% if not loop.last %},{% endif %}
+            {% endfor %}
+        ],
+        datasets: [{
+            data: [
+                {{ defects_by_status.new or 0 }},
+                {{ defects_by_status.in_progress or 0 }},
+                {{ defects_by_status.on_review or 0 }},
+                {{ defects_by_status.closed or 0 }},
+                {{ defects_by_status.cancelled or 0 }}
+            ],
+            backgroundColor: [
+                '#6c757d', '#0d6efd', '#ffc107', '#198754', '#dc3545'
+            ]
+        }]
+    };
+
+    const priorityData = {
+        labels: [
+            {% for priority_key, priority_name in config.PRIORITIES.items() %}
+                '{{ priority_name }}'{% if not loop.last %},{% endif %}
+            {% endfor %}
+        ],
+        datasets: [{
+            data: [
+                {{ defects_by_priority.low or 0 }},
+                {{ defects_by_priority.medium or 0 }},
+                {{ defects_by_priority.high or 0 }},
+                {{ defects_by_priority.critical or 0 }}
+            ],
+            backgroundColor: [
+                '#198754', '#ffc107', '#fd7e14', '#dc3545'
+            ]
+        }]
+    };
+
+    // Инициализация графиков
+    new Chart(document.getElementById('statusChart'), {
+        type: 'pie',
+        data: statusData,
+        options: {
+            responsive: true,
+            plugins: {
+                legend: {
+                    position: 'bottom'
+                }
+            }
+        }
+    });
+
+    new Chart(document.getElementById('priorityChart'), {
+        type: 'doughnut',
+        data: priorityData,
+        options: {
+            responsive: true,
+            plugins: {
+                legend: {
+                    position: 'bottom'
+                }
+            }
+        }
+    });
+
+    // Загрузка данных по проектам
+    fetch('/reports/defects-by-project')
+        .then(response => response.json())
+        .then(data => {
+            const projectsChart = new Chart(document.getElementById('projectsChart'), {
+                type: 'bar',
+                data: {
+                    labels: data.map(item => item.project),
+                    datasets: [{
+                        label: 'Количество дефектов',
+                        data: data.map(item => item.defects),
+                        backgroundColor: '#0d6efd'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    scales: {
+                        y: {
+                            beginAtZero: true
+                        }
+                    }
+                }
+            });
+        });
+
+    // Загрузка списка проектов для экспорта
+    fetch('/projects')
+        .then(response => response.text())
+        .then(html => {
+            const parser = new DOMParser();
+            const doc = parser.parseFromString(html, 'text/html');
+            const projectOptions = doc.querySelectorAll('select[name="project_id"] option');
+            const exportProjectSelect = document.getElementById('export_project');
+            
+            projectOptions.forEach(option => {
+                if (option.value) {
+                    exportProjectSelect.appendChild(option.cloneNode(true));
+                }
+            });
+        });
+});
+
+function generateExport() {
+    const form = document.getElementById('exportForm');
+    const formData = new FormData(form);
+    const params = new URLSearchParams(formData);
+    
+    window.location.href = `/reports/export?${params.toString()}`;
+    $('#exportModal').modal('hide');
+}
+</script>
+{% endblock %}

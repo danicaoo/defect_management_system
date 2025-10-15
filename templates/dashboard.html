@@ -1,0 +1,130 @@
+
+{% extends "base.html" %}
+
+{% block title %}Дашборд - СистемаКонтроля{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-md-3">
+        <div class="card text-white bg-primary mb-3">
+            <div class="card-body">
+                <div class="d-flex justify-content-between">
+                    <div>
+                        <h4>{{ total_projects }}</h4>
+                        <p class="card-text">Проектов</p>
+                    </div>
+                    <div class="align-self-center">
+                        <i class="fas fa-building fa-2x"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-3">
+        <div class="card text-white bg-success mb-3">
+            <div class="card-body">
+                <div class="d-flex justify-content-between">
+                    <div>
+                        <h4>{{ total_defects }}</h4>
+                        <p class="card-text">Всего дефектов</p>
+                    </div>
+                    <div class="align-self-center">
+                        <i class="fas fa-bug fa-2x"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-3">
+        <div class="card text-white bg-warning mb-3">
+            <div class="card-body">
+                <div class="d-flex justify-content-between">
+                    <div>
+                        <h4>{{ defects_by_status['new'] }}</h4>
+                        <p class="card-text">Новых дефектов</p>
+                    </div>
+                    <div class="align-self-center">
+                        <i class="fas fa-plus-circle fa-2x"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-3">
+        <div class="card text-white bg-info mb-3">
+            <div class="card-body">
+                <div class="d-flex justify-content-between">
+                    <div>
+                        <h4>{{ defects_by_status['in_progress'] }}</h4>
+                        <p class="card-text">В работе</p>
+                    </div>
+                    <div class="align-self-center">
+                        <i class="fas fa-tools fa-2x"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row mt-4">
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="card-title mb-0">Последние дефекты</h5>
+            </div>
+            <div class="card-body">
+                {% if recent_defects %}
+                <div class="list-group">
+                    {% for defect in recent_defects %}
+                    <div class="list-group-item">
+                        <div class="d-flex w-100 justify-content-between">
+                            <h6 class="mb-1">{{ defect.title }}</h6>
+                            <small class="text-muted">{{ defect.created_at.strftime('%d.%m.%Y') }}</small>
+                        </div>
+                        <p class="mb-1 text-muted">{{ defect.description[:100] }}...</p>
+                        <div class="d-flex justify-content-between align-items-center">
+                            <small>
+                                <span class="badge bg-{{ get_priority_color(defect.priority) }}">
+                                    {{ config.PRIORITIES[defect.priority] }}
+                                </span>
+                                <span class="badge bg-{{ get_status_color(defect.status) }} ms-1">
+                                    {{ config.DEFECT_STATUSES[defect.status] }}
+                                </span>
+                            </small>
+                            <small class="text-muted">Проект: {{ defect.project.name }}</small>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <p class="text-muted">Нет дефектов для отображения</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-4">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="card-title mb-0">Статусы дефектов</h5>
+            </div>
+            <div class="card-body">
+                <ul class="list-group list-group-flush">
+                    {% for status_key, status_name in config.DEFECT_STATUSES.items() %}
+                    <li class="list-group-item d-flex justify-content-between align-items-center">
+                        {{ status_name }}
+                        <span class="badge bg-{{ get_status_color(status_key) }} rounded-pill">
+                            {{ defects_by_status[status_key] }}
+                        </span>
+                    </li>
+                    {% endfor %}
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
